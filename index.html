@@ -1156,7 +1156,7 @@ body.has-wallpaper .app-container {
           <div class="value balance" id="monthBalance">¥0</div>
         </div>
       </div>
-      <div class="summary-row" style="grid-template-columns: 1fr 1fr;">
+      <div class="summary-row">
         <div class="summary-item clickable" data-detail="income">
           <div class="label">📈 总收入</div>
           <div class="value income" id="totalIncome">¥0</div>
@@ -1164,6 +1164,10 @@ body.has-wallpaper .app-container {
         <div class="summary-item clickable" data-detail="expense">
           <div class="label">📉 总支出</div>
           <div class="value expense" id="totalExpense">¥0</div>
+        </div>
+        <div class="summary-item balance-card">
+          <div class="label">💰 总余额</div>
+          <div class="value balance" id="totalBalance">¥0</div>
         </div>
       </div>
       <div class="summary-row" style="grid-template-columns: 1fr 1fr;">
@@ -1598,8 +1602,11 @@ function renderDashboard() {
   $('#monthExpense').textContent = '¥' + stats.expense.toFixed(2);
   $('#monthBalance').textContent = '¥' + stats.balance.toFixed(2);
   // 总计
-  $('#totalIncome').textContent = '¥' + calcTotalIncome().toFixed(2);
-  $('#totalExpense').textContent = '¥' + calcTotalExpense().toFixed(2);
+  const totalIn = calcTotalIncome();
+  const totalEx = calcTotalExpense();
+  $('#totalIncome').textContent = '¥' + totalIn.toFixed(2);
+  $('#totalExpense').textContent = '¥' + totalEx.toFixed(2);
+  $('#totalBalance').textContent = '¥' + (totalIn - totalEx).toFixed(2);
   // 借贷
   $('#totalLend').textContent = '¥' + calcTotalLend().toFixed(2);
   $('#totalBorrow').textContent = '¥' + calcTotalBorrow().toFixed(2);
