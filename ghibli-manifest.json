@@ -2,11 +2,11 @@
   "name": "乔木专属记账",
   "short_name": "乔木记账",
   "description": "吉卜力风格的温馨记账工具",
-  "start_url": "/ghibli-finance.html",
-  "scope": "/",
+  "start_url": ".",
+  "scope": "/ghibli-finance/",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#FDF8F0",
+  "theme_color": "#4A6741",
   "background_color": "#FDF8F0",
   "icons": [
     {
