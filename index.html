@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="乔木记账">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FDF8F0">
+<link rel="manifest" href="/ghibli-manifest.json">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23FDF8F0'/><text x='50' y='68' text-anchor='middle' font-size='56'>🌳</text></svg>">
+<title>乔木专属记账 — 吉卜力风格</title>
+<style>
+/* ========================================
+   吉卜力设计系统 — CSS Variables & Reset
+   ======================================== */
+:root {
+  --cream: #FDF8F0;
+  --warm-white: #FFFBF5;
+  --paper: #F9F3E8;
+  --moss: #6B8F71;
+  --moss-light: #8BAA8F;
+  --moss-dark: #4A6741;
+  --forest: #3D5A35;
+  --sage: #8BA587;
+  --bark: #8B7355;
+  --acorn: #B8845C;
+  --clay: #C4956A;
+  --clay-light: #D4A87A;
+  --wheat: #D4C5A9;
+  --wheat-light: #E8DCC8;
+  --earth: #5C4A3A;
+  --stone: #8B8680;
+  --stone-light: #B0ACA6;
+  --soft-red: #D4956A;
+  --income-green: #6B8F71;
+  --expense-orange: #C4956A;
+  
+  --font-display: 'Georgia', 'Noto Serif SC', 'STSong', serif;
+  --font-body: system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  --font-mono: 'SF Mono', 'Cascadia Code', 'Courier New', monospace;
+  
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-full: 999px;
+  
+  --shadow-soft: 0 2px 16px rgba(92, 74, 58, 0.07);
+  --shadow-card: 0 4px 24px rgba(92, 74, 58, 0.10);
+  --shadow-float: 0 8px 32px rgba(92, 74, 58, 0.14);
+  
+  --tab-height: 68px;
+  --header-height: 56px;
+  --safe-bottom: env(safe-area-inset-bottom, 12px);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--cream);
+  color: var(--earth);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 纸张纹理背景 */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(139, 115, 85, 0.015) 2px, rgba(139, 115, 85, 0.015) 4px),
+    radial-gradient(ellipse at 20% 80%, rgba(107, 143, 113, 0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(196, 149, 106, 0.03) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(212, 197, 169, 0.05) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 藤蔓装饰 — 左下角 */
+body::after {
+  content: '';
+  position: fixed;
+  left: 0; bottom: var(--tab-height);
+  width: 80px; height: 120px;
+  background: radial-gradient(ellipse at 30% 80%, rgba(107, 143, 113, 0.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ========================================
+   容器 & 布局
+   ======================================== */
+.app-container {
+  position: relative;
+  z-index: 1;
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: linear-gradient(180deg, var(--cream) 60%, rgba(253, 248, 240, 0.95));
+  padding: 16px 20px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, transparent, var(--wheat), var(--moss-light), var(--wheat), transparent) 1;
+  backdrop-filter: blur(8px);
+}
+
+.header-icon { 
+  width: 34px; height: 34px; flex-shrink: 0; 
+  border-radius: 50%; overflow: hidden;
+  cursor: pointer; position: relative;
+  border: 2px solid rgba(139, 115, 85, 0.2);
+  transition: all 0.2s ease;
+}
+.header-icon:hover { border-color: var(--moss); transform: scale(1.08); }
+.header-icon img { width: 100%; height: 100%; object-fit: cover; }
+.header-icon .avatar-placeholder {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #E8E0D5, #D4C5A9);
+  font-size: 14px; color: var(--bark);
+}
+.header-icon .avatar-hint {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.3); color: white;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.55rem; opacity: 0;
+  transition: opacity 0.2s ease; border-radius: 50%;
+  pointer-events: none;
+}
+.header-icon:hover .avatar-hint { opacity: 1; }
+.header-icon input[type="file"] { display: none; }
+
+.header-title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--forest);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease;
+  border: 1.5px dashed transparent;
+  outline: none;
+  min-width: 40px;
+}
+.header-title:hover {
+  border-color: var(--wheat);
+  background: rgba(212, 197, 169, 0.15);
+}
+.header-title:focus {
+  border-color: var(--moss);
+  background: rgba(107, 143, 113, 0.06);
+}
+
+.header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-date {
+  font-size: 0.75rem;
+  color: var(--stone);
+  font-family: var(--font-display);
+}
+
+.header-btn {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(139, 115, 85, 0.2);
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  transition: all 0.2s ease;
+  color: var(--stone);
+  position: relative;
+}
+.header-btn:hover { border-color: var(--moss); color: var(--moss); }
+.header-btn input[type="file"] { display: none; }
+
+/* 壁纸按钮提示气泡 */
+.header-btn::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: -22px;
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  background: var(--earth);
+  color: var(--cream);
+  font-size: 0.62rem;
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s ease;
+  font-family: var(--font-body);
+}
+.header-btn:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* 壁纸背景 */
+body.has-wallpaper::before { display: none; }
+body.has-wallpaper {
+  background-size: cover !important;
+  background-position: center !important;
+  background-attachment: fixed !important;
+}
+body.has-wallpaper .app-container {
+  background: rgba(253, 248, 240, 0.82);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+/* 主内容区 */
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 16px 100px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.view {
+  display: none;
+  animation: fadeSlideIn 0.35s ease;
+}
+.view.active { display: block; }
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ========================================
+   底部Tab导航
+   ======================================== */
+.tab-bar {
+  position: fixed;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  height: var(--tab-height);
+  background: linear-gradient(180deg, rgba(253, 248, 240, 0.92), var(--cream) 30%);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  border-top: 1px solid rgba(139, 115, 85, 0.15);
+  padding-bottom: var(--safe-bottom);
+  z-index: 200;
+}
+
+.tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px 18px;
+  color: var(--stone);
+  font-size: 0.7rem;
+  font-family: var(--font-body);
+  transition: all 0.25s ease;
+  position: relative;
+}
+
+.tab-btn .tab-icon {
+  width: 24px; height: 24px;
+  transition: all 0.25s ease;
+}
+
+.tab-btn.active {
+  color: var(--moss);
+}
+.tab-btn.active .tab-icon {
+  filter: drop-shadow(0 1px 4px rgba(107, 143, 113, 0.3));
+}
+
+.tab-btn.active::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  width: 32px; height: 3px;
+  background: var(--moss);
+  border-radius: 0 0 3px 3px;
+}
+
+/* ========================================
+   卡片组件
+   ======================================== */
+.card {
+  background: var(--warm-white);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-soft);
+  border: 1.5px solid rgba(212, 197, 169, 0.4);
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+/* 卡片手绘藤蔓角装饰 */
+.card::before {
+  content: '';
+  position: absolute;
+  top: -2px; left: 16px; right: 16px;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--moss-light), var(--wheat), var(--moss-light), transparent);
+  border-radius: 2px;
+  opacity: 0.5;
+}
+
+.card-sm {
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+
+/* ========================================
+   仪表盘
+   ======================================== */
+.dashboard-header {
+  text-align: center;
+  padding: 12px 0 6px;
+}
+.dashboard-header h2 {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--stone);
+  font-weight: 400;
+}
+
+.summary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.summary-item {
+  background: var(--warm-white);
+  border-radius: var(--radius-md);
+  padding: 16px 12px;
+  text-align: center;
+  box-shadow: var(--shadow-soft);
+  border: 1.5px solid rgba(212, 197, 169, 0.3);
+}
+.summary-item.clickable {
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.summary-item.clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
+}
+.summary-item.clickable:active {
+  transform: scale(0.96);
+}
+
+.summary-item .label {
+  font-size: 0.75rem;
+  color: var(--stone);
+  margin-bottom: 4px;
+}
+.summary-item .value {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.summary-item .value.income { color: var(--income-green); }
+.summary-item .value.expense { color: var(--expense-orange); }
+.summary-item .value.balance { color: var(--earth); }
+
+.summary-item.balance-card {
+  background: linear-gradient(135deg, #F2F7F0, var(--warm-white));
+  border-color: rgba(107, 143, 113, 0.3);
+}
+
+/* 柱状图区域 */
+.chart-container {
+  background: var(--warm-white);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  box-shadow: var(--shadow-soft);
+  border: 1.5px solid rgba(212, 197, 169, 0.3);
+  margin-bottom: 14px;
+}
+
+.chart-title {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  color: var(--stone);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-title::before {
+  content: '';
+  display: inline-block;
+  width: 8px; height: 8px;
+  background: var(--moss);
+  border-radius: 50%;
+}
+
+.chart-canvas-wrap {
+  width: 100%;
+  height: 180px;
+  position: relative;
+}
+.chart-canvas-wrap canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.chart-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 140px;
+  color: var(--stone-light);
+  font-size: 0.85rem;
+  font-family: var(--font-display);
+}
+
+/* 详情面板 */
+.detail-panel {
+  animation: fadeSlideIn 0.3s ease;
+}
+.detail-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.detail-back {
+  background: none;
+  border: 1.5px solid rgba(139, 115, 85, 0.2);
+  border-radius: var(--radius-full);
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-family: var(--font-body);
+  color: var(--moss);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.detail-back:hover { background: rgba(107, 143, 113, 0.08); }
+.detail-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--forest);
+  font-weight: 600;
+}
+.detail-list { margin-bottom: 20px; }
+
+/* 回收站 */
+.trash-panel { animation: fadeSlideIn 0.3s ease; }
+
+.trash-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--warm-white);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 6px;
+  box-shadow: var(--shadow-soft);
+}
+.trash-item .trash-info { flex: 1; min-width: 0; }
+.trash-item .trash-info .trash-title {
+  font-size: 0.82rem; font-weight: 600; color: var(--earth);
+}
+.trash-item .trash-info .trash-meta {
+  font-size: 0.7rem; color: var(--stone-light); margin-top: 2px;
+}
+.trash-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.trash-restore {
+  background: var(--moss);
+  color: white;
+  border: none;
+  border-radius: var(--radius-full);
+  padding: 6px 14px;
+  font-size: 0.72rem;
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+.trash-delete {
+  background: var(--soft-red);
+  color: white;
+  border: none;
+  border-radius: var(--radius-full);
+  padding: 6px 14px;
+  font-size: 0.72rem;
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+
+/* 详情分类小计 */
+.detail-subtotal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  margin-bottom: 6px;
+  background: rgba(212, 197, 169, 0.1);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+}
+.detail-subtotal .sub-name {
+  color: var(--earth);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.detail-subtotal .sub-amount {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+/* ========================================
+   记账表单
+   ======================================== */
+.add-view-header {
+  text-align: center;
+  padding: 8px 0 12px;
+}
+.add-view-header h2 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--forest);
+}
+
+.type-toggle {
+  display: flex;
+  background: var(--warm-white);
+  border-radius: var(--radius-full);
+  padding: 4px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-soft);
+  border: 1px solid rgba(212, 197, 169, 0.3);
+}
+
+.type-btn {
+  flex: 1;
+  padding: 10px 4px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: all 0.25s ease;
+  color: var(--stone);
+  font-weight: 500;
+}
+
+.type-btn.active-expense {
+  background: rgba(196, 149, 106, 0.15);
+  color: var(--expense-orange);
+}
+.type-btn.active-income {
+  background: rgba(107, 143, 113, 0.15);
+  color: var(--income-green);
+}
+.type-btn.active-lend {
+  background: rgba(196, 122, 106, 0.15);
+  color: #C47A6A;
+}
+.type-btn.active-borrow {
+  background: rgba(106, 143, 196, 0.15);
+  color: #6A8FC4;
+}
+
+/* 分类选择 */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.cat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  background: var(--warm-white);
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: var(--shadow-soft);
+}
+
+.cat-item:hover { transform: translateY(-2px); }
+.cat-item.selected {
+  border-color: var(--moss);
+  background: rgba(107, 143, 113, 0.06);
+  box-shadow: 0 2px 12px rgba(107, 143, 113, 0.15);
+}
+.cat-item.selected-expense { border-color: var(--clay); background: rgba(196, 149, 106, 0.06); }
+
+.cat-item svg { width: 28px; height: 28px; }
+.cat-item .cat-name {
+  font-size: 0.7rem;
+  color: var(--earth);
+  font-weight: 500;
+}
+
+/* 输入区 */
+.input-group {
+  margin-bottom: 16px;
+}
+
+.input-group label {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--stone);
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.input-amount {
+  width: 100%;
+  padding: 14px 16px;
+  font-size: 1.6rem;
+  font-family: var(--font-display);
+  border: 2px solid rgba(212, 197, 169, 0.5);
+  border-radius: var(--radius-md);
+  background: var(--warm-white);
+  color: var(--earth);
+  text-align: center;
+  transition: all 0.2s ease;
+}
+.input-amount:focus {
+  outline: none;
+  border-color: var(--moss);
+  box-shadow: 0 0 0 3px rgba(107, 143, 113, 0.1);
+}
+
+.input-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.input-text {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  font-family: var(--font-body);
+  border: 2px solid rgba(212, 197, 169, 0.5);
+  border-radius: var(--radius-md);
+  background: var(--warm-white);
+  color: var(--earth);
+  transition: all 0.2s ease;
+}
+.input-text:focus {
+  outline: none;
+  border-color: var(--moss);
+  box-shadow: 0 0 0 3px rgba(107, 143, 113, 0.1);
+}
+
+.input-date {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  font-family: var(--font-body);
+  border: 2px solid rgba(212, 197, 169, 0.5);
+  border-radius: var(--radius-md);
+  background: var(--warm-white);
+  color: var(--earth);
+}
+
+.btn-submit {
+  width: 100%;
+  padding: 14px;
+  font-size: 1rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: all 0.25s ease;
+  color: white;
+  letter-spacing: 0.04em;
+}
+
+.btn-submit.expense-btn {
+  background: linear-gradient(135deg, var(--clay), var(--acorn));
+  box-shadow: 0 4px 16px rgba(196, 149, 106, 0.3);
+}
+.btn-submit.expense-btn:hover { box-shadow: 0 6px 20px rgba(196, 149, 106, 0.4); }
+
+.btn-submit.income-btn {
+  background: linear-gradient(135deg, var(--moss), var(--moss-dark));
+  box-shadow: 0 4px 16px rgba(107, 143, 113, 0.3);
+}
+.btn-submit.income-btn:hover { box-shadow: 0 6px 20px rgba(107, 143, 113, 0.4); }
+
+.btn-submit.lend-btn {
+  background: linear-gradient(135deg, #C47A6A, #A85A4A);
+  box-shadow: 0 4px 16px rgba(196, 122, 106, 0.3);
+}
+.btn-submit.lend-btn:hover { box-shadow: 0 6px 20px rgba(196, 122, 106, 0.4); }
+
+.btn-submit.borrow-btn {
+  background: linear-gradient(135deg, #6A8FC4, #4A6FA4);
+  box-shadow: 0 4px 16px rgba(106, 143, 196, 0.3);
+}
+.btn-submit.borrow-btn:hover { box-shadow: 0 6px 20px rgba(106, 143, 196, 0.4); }
+
+.btn-submit:active { transform: scale(0.97); }
+
+/* ========================================
+   交易列表
+   ======================================== */
+.list-header {
+  text-align: center;
+  padding: 8px 0 12px;
+  position: relative;
+}
+.list-header h2 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--forest);
+}
+.trash-icon-btn {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: 1.5px solid rgba(139, 115, 85, 0.2);
+  border-radius: 50%;
+  width: 34px; height: 34px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  color: var(--stone);
+  padding: 0;
+  line-height: 1;
+}
+.trash-icon-btn:hover { border-color: var(--clay); color: var(--clay); }
+.trash-icon-btn .trash-label {
+  font-size: 0.45rem;
+  position: absolute;
+  bottom: 2px;
+  color: var(--stone-light);
+  pointer-events: none;
+}
+
+/* 搜索框 */
+.search-wrap {
+  position: relative;
+  margin-bottom: 14px;
+}
+.search-input {
+  width: 100%;
+  padding: 10px 36px 10px 14px;
+  font-size: 0.85rem;
+  font-family: var(--font-body);
+  border: 2px solid rgba(212, 197, 169, 0.5);
+  border-radius: var(--radius-full);
+  background: var(--warm-white);
+  color: var(--earth);
+  outline: none;
+  transition: all 0.2s ease;
+}
+.search-input:focus {
+  border-color: var(--moss);
+  box-shadow: 0 0 0 3px rgba(107, 143, 113, 0.08);
+}
+.search-clear {
+  position: absolute;
+  right: 8px; top: 50%;
+  transform: translateY(-50%);
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(139, 115, 85, 0.1);
+  color: var(--stone);
+  cursor: pointer;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}.month-group {
+  margin-bottom: 18px;
+}
+
+.month-label {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  color: var(--stone);
+  padding: 6px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.month-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--wheat), transparent);
+}
+
+.transaction-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--warm-white);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 8px;
+  box-shadow: var(--shadow-soft);
+  border: 1.5px solid rgba(212, 197, 169, 0.3);
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.transaction-item:active { transform: scale(0.985); }
+
+.tx-icon {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tx-icon.expense-bg { background: rgba(196, 149, 106, 0.12); }
+.tx-icon.income-bg { background: rgba(107, 143, 113, 0.12); }
+.tx-icon.lend-bg { background: rgba(196, 122, 106, 0.12); }
+.tx-icon.borrow-bg { background: rgba(106, 143, 196, 0.12); }
+.tx-icon.income-bg { background: rgba(107, 143, 113, 0.12); }
+
+.tx-icon svg { width: 22px; height: 22px; }
+
+.tx-info { flex: 1; min-width: 0; }
+.tx-info .tx-category {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--earth);
+}
+.tx-info .tx-meta {
+  font-size: 0.72rem;
+  color: var(--stone-light);
+  margin-top: 2px;
+  display: flex;
+  gap: 8px;
+}
+
+.tx-amount {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.tx-amount.expense { color: var(--expense-orange); }
+.tx-amount.income { color: var(--income-green); }
+.tx-amount.lend { color: #C47A6A; }
+.tx-amount.borrow { color: #6A8FC4; }
+
+.tx-delete {
+  position: absolute;
+  right: -60px;
+  top: 0; bottom: 0;
+  width: 56px;
+  background: var(--soft-red);
+  color: white;
+  border: none;
+  font-size: 0.75rem;
+  font-family: var(--font-body);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: right 0.25s ease;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+.transaction-item.show-delete .tx-delete { right: 0; }
+
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+}
+
+.empty-state svg {
+  width: 80px; height: 80px;
+  margin-bottom: 16px;
+  opacity: 0.6;
+}
+
+.empty-state p {
+  font-family: var(--font-display);
+  color: var(--stone-light);
+  font-size: 0.9rem;
+}
+
+/* ========================================
+   Toast 提示
+   ======================================== */
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-120px);
+  background: var(--earth);
+  color: var(--cream);
+  padding: 10px 24px;
+  border-radius: var(--radius-full);
+  font-size: 0.85rem;
+  font-family: var(--font-body);
+  z-index: 999;
+  transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  box-shadow: var(--shadow-float);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ========================================
+   Modal 弹窗
+   ======================================== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(92, 74, 58, 0.3);
+  backdrop-filter: blur(4px);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.modal-overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-box {
+  background: var(--warm-white);
+  border-radius: var(--radius-lg);
+  padding: 28px 24px 20px;
+  text-align: center;
+  max-width: 300px;
+  width: 85%;
+  box-shadow: var(--shadow-float);
+  border: 2px solid rgba(212, 197, 169, 0.5);
+}
+
+.modal-box h3 {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--earth);
+  margin-bottom: 8px;
+}
+
+.modal-box p {
+  font-size: 0.85rem;
+  color: var(--stone);
+  margin-bottom: 20px;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.modal-btn {
+  padding: 10px 28px;
+  border-radius: var(--radius-full);
+  border: none;
+  font-size: 0.85rem;
+  font-family: var(--font-body);
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.modal-btn.cancel {
+  background: rgba(139, 115, 85, 0.1);
+  color: var(--stone);
+}
+.modal-btn.confirm {
+  background: var(--soft-red);
+  color: white;
+}
+
+/* ========================================
+   安装引导
+   ======================================== */
+.install-overlay {
+  position: fixed; inset: 0;
+  background: rgba(92, 74, 58, 0.35);
+  backdrop-filter: blur(6px);
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.install-card {
+  background: var(--warm-white);
+  border-radius: var(--radius-lg);
+  padding: 32px 24px;
+  text-align: center;
+  max-width: 300px;
+  width: 85%;
+  box-shadow: var(--shadow-float);
+  border: 2px solid rgba(212, 197, 169, 0.5);
+}
+
+.install-icon { font-size: 3rem; margin-bottom: 8px; }
+
+.install-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--forest);
+  margin-bottom: 6px;
+}
+
+.install-card p {
+  font-size: 0.85rem;
+  color: var(--stone);
+  margin-bottom: 20px;
+}
+
+.install-btn {
+  width: 100%;
+  padding: 14px;
+  font-size: 1rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--moss), var(--moss-dark));
+  color: white;
+  box-shadow: 0 4px 16px rgba(107, 143, 113, 0.3);
+  margin-bottom: 10px;
+  transition: all 0.2s ease;
+}
+.install-btn:active { transform: scale(0.97); }
+
+.install-close {
+  background: none; border: none;
+  color: var(--stone-light); font-size: 0.8rem;
+  cursor: pointer; padding: 6px 16px;
+  font-family: var(--font-body);
+}
+
+/* ========================================
+   响应式 — 桌面端
+   ======================================== */
+@media (min-width: 768px) {
+  .app-container {
+    border-left: 1px solid rgba(139, 115, 85, 0.1);
+    border-right: 1px solid rgba(139, 115, 85, 0.1);
+    box-shadow: 0 0 60px rgba(92, 74, 58, 0.06);
+  }
+  
+  .category-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  
+  .cat-item { padding: 14px 8px; }
+}
+</style>
+</head>
+<body>
+<div class="app-container">
+
+  <!-- ===== Header ===== -->
+  <header class="app-header">
+    <div class="header-icon" id="headerAvatar" title="点击更换头像">
+      <div class="avatar-placeholder">🌳</div>
+      <div class="avatar-hint">更换</div>
+      <input type="file" id="avatarInput" accept="image/*">
+    </div>
+    <span class="header-title" id="headerTitle" contenteditable="true" title="点击修改标题">乔木专属记账</span>
+    <div class="header-actions">
+      <button class="header-btn" id="wallpaperBtn" title="更换壁纸" data-tip="换壁纸">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="16" height="16" rx="3"/><circle cx="8" cy="8" r="2"/><path d="M2 14l4-4 3 3 3-4 4 5"/></svg>
+        <input type="file" id="wallpaperInput" accept="image/*">
+      </button>
+      <span class="header-date" id="headerDate"></span>
+    </div>
+  </header>
+
+  <!-- ===== 主内容 ===== -->
+  <main class="main-content">
+    <!-- 仪表盘视图 -->
+    <section class="view active" id="dashboardView">
+      <div class="dashboard-header">
+        <h2 id="monthLabel">本月概览</h2>
+      </div>
+      <div class="summary-row">
+        <div class="summary-item clickable" data-detail="income">
+          <div class="label">当月收入</div>
+          <div class="value income" id="monthIncome">¥0</div>
+        </div>
+        <div class="summary-item clickable" data-detail="expense">
+          <div class="label">当月支出</div>
+          <div class="value expense" id="monthExpense">¥0</div>
+        </div>
+        <div class="summary-item balance-card">
+          <div class="label">当月结余</div>
+          <div class="value balance" id="monthBalance">¥0</div>
+        </div>
+      </div>
+      <div class="summary-row" style="grid-template-columns: 1fr 1fr;">
+        <div class="summary-item clickable" data-detail="income">
+          <div class="label">📈 总收入</div>
+          <div class="value income" id="totalIncome">¥0</div>
+        </div>
+        <div class="summary-item clickable" data-detail="expense">
+          <div class="label">📉 总支出</div>
+          <div class="value expense" id="totalExpense">¥0</div>
+        </div>
+      </div>
+      <div class="summary-row" style="grid-template-columns: 1fr 1fr;">
+        <div class="summary-item clickable" data-detail="lend" style="border-color: rgba(196,122,106,0.25); background: linear-gradient(135deg, #FDF5F3, var(--warm-white));">
+          <div class="label">🤝 总计借出</div>
+          <div class="value" style="color:#C47A6A;" id="totalLend">¥0</div>
+        </div>
+        <div class="summary-item clickable" data-detail="borrow" style="border-color: rgba(106,143,196,0.25); background: linear-gradient(135deg, #F3F7FD, var(--warm-white));">
+          <div class="label">💳 总计借贷</div>
+          <div class="value" style="color:#6A8FC4;" id="totalBorrow">¥0</div>
+        </div>
+      </div>
+      <div class="chart-container">
+        <div class="chart-title">近7天支出</div>
+        <div class="chart-canvas-wrap" id="chartWrap">
+          <canvas id="chartCanvas"></canvas>
+        </div>
+        <div class="chart-empty" id="chartEmpty" style="display:none">
+          还没有记录，去记一笔吧 🌱
+        </div>
+      </div>
+
+      <!-- 分类详情面板 -->
+      <div class="detail-panel" id="detailPanel" style="display:none">
+        <div class="detail-header">
+          <button class="detail-back" id="detailBack">← 返回</button>
+          <span class="detail-title" id="detailTitle"></span>
+        </div>
+        <div class="detail-list" id="detailList"></div>
+      </div>
+    </section>
+
+    <!-- 记账视图 -->
+    <section class="view" id="addView">
+      <div class="add-view-header">
+        <h2>记一笔</h2>
+      </div>
+      <div class="type-toggle" id="typeToggle">
+        <button class="type-btn active-expense" data-type="expense">💸 支出</button>
+        <button class="type-btn" data-type="income">💰 收入</button>
+        <button class="type-btn" data-type="lend">🤝 借出</button>
+        <button class="type-btn" data-type="borrow">💳 借贷</button>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div style="font-size:0.78rem;color:var(--stone);margin-bottom:10px;font-weight:500">选择分类</div>
+        <div class="category-grid" id="categoryGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="input-group">
+          <label>金额</label>
+          <input type="number" class="input-amount" id="inputAmount" placeholder="0.00" step="0.01" min="0" inputmode="decimal">
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>备注（选填）</label>
+            <input type="text" class="input-text" id="inputNote" placeholder="午餐便当..." maxlength="30">
+          </div>
+          <div class="input-group">
+            <label>日期</label>
+            <input type="date" class="input-date" id="inputDate">
+          </div>
+        </div>
+        <div class="input-group" id="personGroup" style="display:none">
+          <label id="personLabel">对方姓名</label>
+          <input type="text" class="input-text" id="inputPerson" placeholder="输入姓名..." maxlength="10" style="width:100%">
+        </div>
+        <button class="btn-submit expense-btn" id="btnSubmit">记录这笔</button>
+      </div>
+    </section>
+
+    <!-- 交易列表视图 -->
+    <section class="view" id="listView">
+      <div class="list-header">
+        <h2>交易明细</h2>
+        <button class="trash-icon-btn" id="trashBtn" title="最近删除">🗑<span class="trash-label">删除</span></button>
+      </div>
+      <div class="search-wrap">
+        <input type="text" class="search-input" id="searchInput" placeholder="🔍 搜索人名、备注、分类...">
+        <button class="search-clear" id="searchClear" style="display:none">✕</button>
+      </div>
+      <div id="transactionList"></div>
+      <!-- 回收站面板 -->
+      <div class="trash-panel" id="trashPanel" style="display:none">
+        <div class="detail-header">
+          <button class="detail-back" id="trashBack">← 返回</button>
+          <span class="detail-title">🗑️ 最近删除</span>
+        </div>
+        <div id="trashList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== 底部Tab ===== -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-view="dashboard">
+      <span class="tab-icon">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="8" rx="1.5" fill="currentColor" opacity="0.7"/><rect x="14" y="3" width="7" height="5" rx="1.5" fill="currentColor" opacity="0.7"/><rect x="3" y="14" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.7"/><rect x="14" y="11" width="7" height="10" rx="1.5" fill="currentColor" opacity="0.7"/></svg>
+      </span>
+      仪表盘
+    </button>
+    <button class="tab-btn" data-view="add">
+      <span class="tab-icon">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><line x1="12" y1="7" x2="12" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="7" y1="12" x2="17" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </span>
+      记账
+    </button>
+    <button class="tab-btn" data-view="list">
+      <span class="tab-icon">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/><line x1="8" y1="9" x2="16" y2="9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="12" x2="14" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="15" x2="16" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </span>
+      明细
+    </button>
+  </nav>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- 删除确认弹窗 -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal-box">
+    <h3>确定删除这条记录吗？</h3>
+    <p>删除后无法恢复哦</p>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" id="modalCancel">再想想</button>
+      <button class="modal-btn confirm" id="modalConfirm">删除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========================================
+   数据层
+   ======================================== */
+const STORAGE_KEY = 'gb_transactions';
+
+const DEFAULT_CATEGORIES = {
+  income: [
+    { id: 'salary', name: '工资', color: '#6B8F71' },
+    { id: 'bonus', name: '奖金', color: '#7BA587' },
+    { id: 'gift_in', name: '礼金', color: '#C4A35A' },
+    { id: 'other_in', name: '其他', color: '#9BA587' },
+  ],
+  expense: [
+    { id: 'food', name: '餐饮', color: '#C4956A' },
+    { id: 'transport', name: '交通', color: '#8BA587' },
+    { id: 'shopping', name: '购物', color: '#B8845C' },
+    { id: 'housing', name: '居住', color: '#9B8E7A' },
+    { id: 'entertain', name: '娱乐', color: '#C4A87A' },
+    { id: 'health', name: '医疗', color: '#7B9E7A' },
+    { id: 'study', name: '学习', color: '#8B9E7A' },
+    { id: 'other_ex', name: '其他', color: '#8BA58B' },
+  ],
+  lend: [
+    { id: 'lend_out', name: '借出', color: '#C47A6A' },
+    { id: 'lend_back', name: '点击还钱', color: '#8BA58B' },
+  ],
+  borrow: [
+    { id: 'borrow_in', name: '借贷', color: '#6A8FC4' },
+    { id: 'borrow_back', name: '点击还钱', color: '#8BA58B' },
+  ],
+};
+
+/* 分类 SVG 图标 — 手绘吉卜力风 */
+const CATEGORY_ICONS = {
+  salary: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#6B8F71" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">💰</text></svg>`,
+  bonus: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#7BA587" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">⭐</text></svg>`,
+  gift_in: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#C4A35A" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">🎁</text></svg>`,
+  other_in: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#9BA587" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">🍀</text></svg>`,
+  food: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#C4956A" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">🍙</text></svg>`,
+  transport: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#8BA587" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">🚲</text></svg>`,
+  shopping: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#B8845C" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">🛍️</text></svg>`,
+  housing: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#9B8E7A" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">🏡</text></svg>`,
+  entertain: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#C4A87A" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">🎬</text></svg>`,
+  health: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#7B9E7A" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">🌿</text></svg>`,
+  study: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#8B9E7A" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">📖</text></svg>`,
+  other_ex: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#8BA58B" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">🌱</text></svg>`,
+  lend_out: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#C47A6A" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">🤝</text></svg>`,
+  lend_back: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#8BA58B" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">✅</text></svg>`,
+  borrow_in: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#6A8FC4" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">💳</text></svg>`,
+  borrow_back: `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#8BA58B" opacity="0.15"/><text x="14" y="19" text-anchor="middle" font-size="16">💸</text></svg>`,
+};
+
+function getCatIcon(id) {
+  return CATEGORY_ICONS[id] || CATEGORY_ICONS['other_ex'];
+}
+
+function getCatColor(id) {
+  const all = [...DEFAULT_CATEGORIES.income, ...DEFAULT_CATEGORIES.expense, ...DEFAULT_CATEGORIES.lend, ...DEFAULT_CATEGORIES.borrow];
+  const cat = all.find(c => c.id === id);
+  return cat ? cat.color : '#8BA58B';
+}
+
+function loadTransactions() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+}
+
+function saveTransactions(txs) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(txs));
+}
+
+function generateId() {
+  return 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+}
+
+function addTransaction(tx) {
+  const txs = loadTransactions();
+  txs.unshift({
+    id: generateId(),
+    type: tx.type,
+    amount: parseFloat(tx.amount),
+    category: tx.category,
+    note: tx.note || '',
+    person: tx.person || '',
+    date: tx.date,
+    createdAt: new Date().toISOString(),
+  });
+  saveTransactions(txs);
+  return txs;
+}
+
+function deleteTransaction(id) {
+  let txs = loadTransactions();
+  const target = txs.find(t => t.id === id);
+  txs = txs.filter(t => t.id !== id);
+  saveTransactions(txs);
+  // 移到回收站
+  if (target) {
+    target.deletedAt = new Date().toISOString();
+    const trash = loadTrash();
+    trash.unshift(target);
+    saveTrash(trash);
+  }
+}
+
+/* 回收站 */
+const TRASH_KEY = 'gb_trash';
+function loadTrash() { try { return JSON.parse(localStorage.getItem(TRASH_KEY) || '[]'); } catch { return []; } }
+function saveTrash(trash) { localStorage.setItem(TRASH_KEY, JSON.stringify(trash)); }
+
+function restoreTransaction(id) {
+  const trash = loadTrash();
+  const idx = trash.findIndex(t => t.id === id);
+  if (idx === -1) return false;
+  const restored = trash.splice(idx, 1)[0];
+  delete restored.deletedAt;
+  saveTrash(trash);
+  const txs = loadTransactions();
+  txs.unshift(restored);
+  saveTransactions(txs);
+  return true;
+}
+
+function permanentlyDelete(id) {
+  let trash = loadTrash();
+  trash = trash.filter(t => t.id !== id);
+  saveTrash(trash);
+}
+
+/* 统计计算 */
+function getMonthRange() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), 1);
+  return {
+    start: start.toISOString().slice(0, 10),
+    end: now.toISOString().slice(0, 10),
+    month: now.getMonth(),
+    year: now.getFullYear(),
+  };
+}
+
+function calcMonthStats() {
+  const txs = loadTransactions();
+  const { start, end } = getMonthRange();
+  const monthTxs = txs.filter(t => t.date >= start && t.date <= end);
+  const income = monthTxs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+  const expense = monthTxs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+  const lendOut = monthTxs.filter(t => t.type === 'lend' && t.category === 'lend_out').reduce((s, t) => s + t.amount, 0);
+  const lendBack = monthTxs.filter(t => t.type === 'lend' && t.category === 'lend_back').reduce((s, t) => s + t.amount, 0);
+  const borrowIn = monthTxs.filter(t => t.type === 'borrow' && t.category === 'borrow_in').reduce((s, t) => s + t.amount, 0);
+  const borrowBack = monthTxs.filter(t => t.type === 'borrow' && t.category === 'borrow_back').reduce((s, t) => s + t.amount, 0);
+  return { income, expense, balance: income - expense, lend: lendOut - lendBack, borrow: borrowIn - borrowBack };
+}
+
+function calcTotalLend() {
+  const txs = loadTransactions();
+  const out = txs.filter(t => t.type === 'lend' && t.category === 'lend_out').reduce((s, t) => s + t.amount, 0);
+  const back = txs.filter(t => t.type === 'lend' && t.category === 'lend_back').reduce((s, t) => s + t.amount, 0);
+  return out - back;
+}
+
+function calcTotalBorrow() {
+  const txs = loadTransactions();
+  const inn = txs.filter(t => t.type === 'borrow' && t.category === 'borrow_in').reduce((s, t) => s + t.amount, 0);
+  const back = txs.filter(t => t.type === 'borrow' && t.category === 'borrow_back').reduce((s, t) => s + t.amount, 0);
+  return inn - back;
+}
+
+function calcTotalIncome() {
+  return loadTransactions().filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+}
+
+function calcTotalExpense() {
+  return loadTransactions().filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+}
+
+function calc7DayExpenses() {
+  const txs = loadTransactions();
+  const days = [];
+  const now = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    const dateStr = d.toISOString().slice(0, 10);
+    const dayExpense = txs.filter(t => t.date === dateStr && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    const weekdays = ['日','一','二','三','四','五','六'];
+    days.push({
+      date: dateStr,
+      label: d.getDate() === now.getDate() ? '今天' : weekdays[d.getDay()],
+      amount: dayExpense,
+    });
+  }
+  return days;
+}
+
+function getGroupedTransactions(filterText) {
+  let txs = loadTransactions();
+  if (filterText) {
+    const q = filterText.toLowerCase();
+    const allCats = [...DEFAULT_CATEGORIES.income, ...DEFAULT_CATEGORIES.expense, ...DEFAULT_CATEGORIES.lend, ...DEFAULT_CATEGORIES.borrow];
+    txs = txs.filter(tx => {
+      const catName = allCats.find(c => c.id === tx.category)?.name || '';
+      return tx.note.toLowerCase().includes(q) ||
+             (tx.person || '').toLowerCase().includes(q) ||
+             catName.toLowerCase().includes(q) ||
+             tx.amount.toString().includes(q) ||
+             tx.date.includes(q);
+    });
+  }
+  const groups = {};
+  txs.forEach(tx => {
+    const monthKey = tx.date.slice(0, 7);
+    if (!groups[monthKey]) groups[monthKey] = [];
+    groups[monthKey].push(tx);
+  });
+  const sorted = Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
+  return sorted;
+}
+
+/* ========================================
+   UI 层
+   ======================================== */
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
+
+let currentType = 'expense';
+let selectedCategory = null;
+let pendingDeleteId = null;
+
+/* Header 日期 */
+function updateHeaderDate() {
+  const now = new Date();
+  const days = ['日','一','二','三','四','五','六'];
+  $('#headerDate').textContent = `${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()} 周${days[now.getDay()]}`;
+}
+
+/* Tab 切换 */
+$$('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    $$('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const viewName = btn.dataset.view;
+    $$('.view').forEach(v => v.classList.remove('active'));
+    if (viewName === 'dashboard') {
+      $('#dashboardView').classList.add('active');
+      renderDashboard();
+    } else if (viewName === 'add') {
+      $('#addView').classList.add('active');
+      renderAddView();
+    } else if (viewName === 'list') {
+      $('#listView').classList.add('active');
+      renderTransactionList();
+    }
+  });
+});
+
+/* Toast */
+let toastTimer;
+function showToast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+/* Modal */
+function showDeleteModal(id) {
+  pendingDeleteId = id;
+  $('#deleteModal').classList.add('show');
+}
+
+$('#modalCancel').addEventListener('click', () => {
+  $('#deleteModal').classList.remove('show');
+  pendingDeleteId = null;
+});
+$('#modalConfirm').addEventListener('click', () => {
+  if (pendingDeleteId) {
+    deleteTransaction(pendingDeleteId);
+    pendingDeleteId = null;
+    $('#deleteModal').classList.remove('show');
+    showToast('已删除');
+    renderTransactionList();
+    renderDashboard();
+  }
+});
+
+/* ========================================
+   仪表盘
+   ======================================== */
+function renderDashboard() {
+  const stats = calcMonthStats();
+  const now = new Date();
+  $('#monthLabel').textContent = `${now.getFullYear()}年${now.getMonth()+1}月`;
+  // 当月
+  $('#monthIncome').textContent = '¥' + stats.income.toFixed(2);
+  $('#monthExpense').textContent = '¥' + stats.expense.toFixed(2);
+  $('#monthBalance').textContent = '¥' + stats.balance.toFixed(2);
+  // 总计
+  $('#totalIncome').textContent = '¥' + calcTotalIncome().toFixed(2);
+  $('#totalExpense').textContent = '¥' + calcTotalExpense().toFixed(2);
+  // 借贷
+  $('#totalLend').textContent = '¥' + calcTotalLend().toFixed(2);
+  $('#totalBorrow').textContent = '¥' + calcTotalBorrow().toFixed(2);
+  
+  const dayData = calc7DayExpenses();
+  const hasData = dayData.some(d => d.amount > 0);
+  
+  if (hasData) {
+    $('#chartWrap').style.display = 'block';
+    $('#chartEmpty').style.display = 'none';
+    drawChart(dayData);
+  } else {
+    $('#chartWrap').style.display = 'none';
+    $('#chartEmpty').style.display = 'flex';
+  }
+}
+
+function drawChart(dayData) {
+  const canvas = $('#chartCanvas');
+  const wrap = $('#chartWrap');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = wrap.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = rect.height + 'px';
+  
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  
+  const W = rect.width;
+  const H = rect.height;
+  const padding = { top: 10, right: 16, bottom: 30, left: 10 };
+  const chartW = W - padding.left - padding.right;
+  const chartH = H - padding.top - padding.bottom;
+  
+  const maxVal = Math.max(...dayData.map(d => d.amount), 1);
+  const barGap = 6;
+  const barW = (chartW - barGap * 6) / 7;
+  
+  ctx.clearRect(0, 0, W, H);
+  
+  // 网格线
+  ctx.strokeStyle = 'rgba(212,197,169,0.3)';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 4; i++) {
+    const y = padding.top + (chartH / 4) * i;
+    ctx.beginPath();
+    ctx.moveTo(padding.left, y);
+    ctx.lineTo(W - padding.right, y);
+    ctx.stroke();
+  }
+  
+  // 柱状图
+  dayData.forEach((d, i) => {
+    const x = padding.left + i * (barW + barGap);
+    const barH = maxVal > 0 ? (d.amount / maxVal) * chartH : 0;
+    const y = padding.top + chartH - barH;
+    
+    // 柱体渐变
+    const isToday = d.label === '今天';
+    const grad = ctx.createLinearGradient(x, y, x, padding.top + chartH);
+    if (isToday) {
+      grad.addColorStop(0, '#6B8F71');
+      grad.addColorStop(1, '#8BAA8F');
+    } else {
+      grad.addColorStop(0, '#8BA587');
+      grad.addColorStop(1, '#B8C9B0');
+    }
+    ctx.fillStyle = grad;
+    
+    // 圆角柱
+    const r = Math.min(barW / 2, 5);
+    ctx.beginPath();
+    ctx.moveTo(x + r, padding.top + chartH);
+    ctx.lineTo(x + barW - r, padding.top + chartH);
+    ctx.quadraticCurveTo(x + barW, padding.top + chartH, x + barW, padding.top + chartH - r);
+    ctx.lineTo(x + barW, y + r);
+    ctx.quadraticCurveTo(x + barW, y, x + barW - r, y);
+    ctx.lineTo(x + r, y);
+    ctx.quadraticCurveTo(x, y, x, y + r);
+    ctx.lineTo(x, padding.top + chartH - r);
+    ctx.quadraticCurveTo(x, padding.top + chartH, x + r, padding.top + chartH);
+    ctx.fill();
+    
+    // 数值标签
+    if (d.amount > 0) {
+      ctx.fillStyle = '#5C4A3A';
+      ctx.font = '10px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('¥' + d.amount, x + barW/2, y - 4);
+    }
+    
+    // 日期标签
+    ctx.fillStyle = '#8B8680';
+    ctx.font = '11px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(d.label, x + barW/2, padding.top + chartH + 18);
+  });
+}
+
+/* ========================================
+   记账视图
+   ======================================== */
+function renderAddView() {
+  renderCategoryGrid();
+  $('#inputDate').value = new Date().toISOString().slice(0, 10);
+}
+
+$('#typeToggle').addEventListener('click', (e) => {
+  const btn = e.target.closest('.type-btn');
+  if (!btn) return;
+  const type = btn.dataset.type;
+  currentType = type;
+  $$('#typeToggle .type-btn').forEach(b => {
+    b.classList.remove('active-expense', 'active-income', 'active-lend', 'active-borrow');
+  });
+  if (type === 'expense') btn.classList.add('active-expense');
+  else if (type === 'income') btn.classList.add('active-income');
+  else if (type === 'lend') btn.classList.add('active-lend');
+  else if (type === 'borrow') btn.classList.add('active-borrow');
+  
+  // 更新提交按钮样式
+  const btnSubmit = $('#btnSubmit');
+  btnSubmit.className = 'btn-submit';
+  if (type === 'expense') { btnSubmit.classList.add('expense-btn'); btnSubmit.textContent = '记录支出'; }
+  else if (type === 'income') { btnSubmit.classList.add('income-btn'); btnSubmit.textContent = '记录收入'; }
+  else if (type === 'lend') { btnSubmit.classList.add('lend-btn'); btnSubmit.textContent = '记录借出'; }
+  else if (type === 'borrow') { btnSubmit.classList.add('borrow-btn'); btnSubmit.textContent = '记录借贷'; }
+  
+  // 借出/借贷时显示人名输入
+  const personGroup = $('#personGroup');
+  const personLabel = $('#personLabel');
+  if (type === 'lend') {
+    personGroup.style.display = 'block';
+    personLabel.textContent = '对方姓名';
+    $('#inputPerson').placeholder = '输入对方姓名...';
+  } else if (type === 'borrow') {
+    personGroup.style.display = 'block';
+    personLabel.textContent = '对方姓名';
+    $('#inputPerson').placeholder = '输入对方姓名...';
+  } else {
+    personGroup.style.display = 'none';
+    $('#inputPerson').value = '';
+  }
+  
+  selectedCategory = null;
+  renderCategoryGrid();
+});
+
+function renderCategoryGrid() {
+  const cats = DEFAULT_CATEGORIES[currentType];
+  const grid = $('#categoryGrid');
+  grid.innerHTML = cats.map(c => `
+    <div class="cat-item ${selectedCategory === c.id ? (currentType === 'expense' ? 'selected selected-expense' : 'selected') : ''}" data-cat="${c.id}">
+      ${getCatIcon(c.id)}
+      <span class="cat-name">${c.name}</span>
+    </div>
+  `).join('');
+  
+  grid.querySelectorAll('.cat-item').forEach(item => {
+    item.addEventListener('click', () => {
+      selectedCategory = item.dataset.cat;
+      renderCategoryGrid();
+      updateSubmitButton();
+    });
+  });
+}
+
+function updateSubmitButton() {
+  const btn = $('#btnSubmit');
+  btn.className = 'btn-submit';
+  if (currentType === 'expense') { btn.classList.add('expense-btn'); btn.textContent = '记录支出'; }
+  else if (currentType === 'income') { btn.classList.add('income-btn'); btn.textContent = '记录收入'; }
+  else if (currentType === 'lend') {
+    btn.classList.add('lend-btn');
+    btn.textContent = selectedCategory === 'lend_back' ? '记录还钱' : '记录借出';
+  }
+  else if (currentType === 'borrow') {
+    btn.classList.add('borrow-btn');
+    btn.textContent = selectedCategory === 'borrow_back' ? '记录还钱' : '记录借贷';
+  }
+}
+
+$('#btnSubmit').addEventListener('click', () => {
+  const amount = parseFloat($('#inputAmount').value);
+  if (!amount || amount <= 0) {
+    showToast('请输入有效金额');
+    $('#inputAmount').focus();
+    return;
+  }
+  if (!selectedCategory) {
+    showToast('请选择一个分类');
+    return;
+  }
+  // 借出/借贷需填人名
+  const person = $('#inputPerson').value.trim();
+  if ((currentType === 'lend' || currentType === 'borrow') && !person) {
+    showToast(currentType === 'lend' ? '请输入借给谁' : '请输入向谁借');
+    $('#inputPerson').focus();
+    return;
+  }
+  
+  addTransaction({
+    type: currentType,
+    amount: amount,
+    category: selectedCategory,
+    note: $('#inputNote').value.trim(),
+    person: person,
+    date: $('#inputDate').value,
+  });
+  
+  let msg = '已记录';
+  if (currentType === 'expense') msg = '支出已记录 🌿';
+  else if (currentType === 'income') msg = '收入已记录 ✨';
+  else if (currentType === 'lend') msg = selectedCategory === 'lend_back' ? '还钱已记录 ✅' : '借出已记录 🤝';
+  else if (currentType === 'borrow') msg = selectedCategory === 'borrow_back' ? '还钱已记录 💸' : '借贷已记录 💳';
+  showToast(msg);
+  $('#inputAmount').value = '';
+  $('#inputNote').value = '';
+  $('#inputPerson').value = '';
+  $('#inputDate').value = new Date().toISOString().slice(0, 10);
+  selectedCategory = null;
+  renderCategoryGrid();
+  renderDashboard();
+});
+
+/* ========================================
+   交易列表
+   ======================================== */
+function renderTransactionList() {
+  const filterText = $('#searchInput').value.trim();
+  const groups = getGroupedTransactions(filterText);
+  const container = $('#transactionList');
+  
+  if (groups.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <svg viewBox="0 0 80 80" fill="none">
+          <circle cx="40" cy="30" r="15" fill="#D4C5A9" opacity="0.3"/>
+          <rect x="20" y="45" width="40" height="25" rx="4" fill="#D4C5A9" opacity="0.2"/>
+          <circle cx="32" cy="30" r="2" fill="#8B7355"/>
+          <circle cx="48" cy="30" r="2" fill="#8B7355"/>
+          <path d="M35 38 Q40 44 45 38" stroke="#8B7355" stroke-width="1.5" fill="none"/>
+          <text x="40" y="55" text-anchor="middle" font-size="7" fill="#8B8680">🌱</text>
+        </svg>
+        <p>${filterText ? '没有匹配的记录' : '还没有记录，去记一笔吧'}</p>
+      </div>`;
+    return;
+  }
+  
+  container.innerHTML = groups.map(([monthKey, txs]) => {
+    const [y, m] = monthKey.split('-');
+    const monthNames = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+    return `
+      <div class="month-group">
+        <div class="month-label">${y}年${monthNames[parseInt(m)-1]}</div>
+        ${txs.map(tx => {
+          const allCats = [...DEFAULT_CATEGORIES.income, ...DEFAULT_CATEGORIES.expense, ...DEFAULT_CATEGORIES.lend, ...DEFAULT_CATEGORIES.borrow];
+          const catName = allCats.find(c => c.id === tx.category)?.name || tx.category;
+          let sign = '-';
+          let typeClass = 'expense';
+          if (tx.type === 'income') { sign = '+'; typeClass = 'income'; }
+          else if (tx.type === 'lend') {
+            if (tx.category === 'lend_back') { sign = '-'; typeClass = 'expense'; }
+            else { sign = '←'; typeClass = 'lend'; }
+          }
+          else if (tx.type === 'borrow') {
+            if (tx.category === 'borrow_back') { sign = '-'; typeClass = 'expense'; }
+            else { sign = '→'; typeClass = 'borrow'; }
+          }
+          
+          const personLabel = tx.person ? `<span>👤 ${tx.person}</span>` : '';
+          return `
+            <div class="transaction-item" data-id="${tx.id}">
+              <div class="tx-icon ${typeClass}-bg">
+                ${getCatIcon(tx.category)}
+              </div>
+              <div class="tx-info">
+                <div class="tx-category">${catName}${tx.person ? ' · ' + tx.person : ''}</div>
+                <div class="tx-meta">
+                  <span>${tx.date.slice(5)}</span>
+                  ${tx.note ? '<span>' + tx.note + '</span>' : ''}
+                </div>
+              </div>
+              <div class="tx-amount ${typeClass}">${sign}¥${tx.amount.toFixed(2)}</div>
+              <button class="tx-delete">删除</button>
+            </div>`;
+        }).join('')}
+      </div>`;
+  }).join('');
+  
+  // 滑动/长按删除交互
+  let touchStartX = 0;
+  container.querySelectorAll('.transaction-item').forEach(item => {
+    item.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+    });
+    item.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (dx < -60) {
+        item.classList.add('show-delete');
+      } else if (dx > 30) {
+        item.classList.remove('show-delete');
+      }
+    });
+    
+    const delBtn = item.querySelector('.tx-delete');
+    delBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showDeleteModal(item.dataset.id);
+    });
+    
+    // 桌面端双击显示删除
+    item.addEventListener('dblclick', () => {
+      item.classList.toggle('show-delete');
+    });
+  });
+}
+
+/* ========================================
+   初始化
+   ======================================== */
+/* 头像管理 */
+const AVATAR_KEY = 'gb_avatar';
+
+function loadAvatar() {
+  const dataUrl = localStorage.getItem(AVATAR_KEY);
+  const container = $('#headerAvatar');
+  if (dataUrl) {
+    const img = document.createElement('img');
+    img.src = dataUrl;
+    img.alt = '头像';
+    const oldPlaceholder = container.querySelector('.avatar-placeholder');
+    const oldImg = container.querySelector('img');
+    if (oldPlaceholder) oldPlaceholder.remove();
+    if (oldImg) oldImg.remove();
+    container.insertBefore(img, container.querySelector('.avatar-hint'));
+  }
+}
+
+$('#headerAvatar').addEventListener('click', () => {
+  $('#avatarInput').click();
+});
+
+$('#avatarInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const dataUrl = ev.target.result;
+    // 压缩大图
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const max = 200;
+      let w = img.width, h = img.height;
+      if (w > h) { if (w > max) { h = h * max / w; w = max; } }
+      else { if (h > max) { w = w * max / h; h = max; } }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const compressed = canvas.toDataURL('image/jpeg', 0.85);
+      localStorage.setItem(AVATAR_KEY, compressed);
+      loadAvatar();
+      showToast('头像已更新 🌳');
+    };
+    img.src = dataUrl;
+  };
+  reader.readAsDataURL(file);
+});
+
+/* 标题编辑 */
+const TITLE_KEY = 'gb_title';
+
+function loadTitle() {
+  const saved = localStorage.getItem(TITLE_KEY);
+  if (saved) $('#headerTitle').textContent = saved;
+}
+
+$('#headerTitle').addEventListener('blur', () => {
+  const text = $('#headerTitle').textContent.trim();
+  if (text && text.length <= 20) {
+    localStorage.setItem(TITLE_KEY, text);
+  } else if (!text) {
+    $('#headerTitle').textContent = '乔木专属记账';
+    localStorage.setItem(TITLE_KEY, '乔木专属记账');
+  }
+});
+
+$('#headerTitle').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('#headerTitle').blur();
+  }
+});
+
+/* 壁纸更换 */
+const WALLPAPER_KEY = 'gb_wallpaper';
+
+function loadWallpaper() {
+  const dataUrl = localStorage.getItem(WALLPAPER_KEY);
+  if (dataUrl) {
+    document.body.classList.add('has-wallpaper');
+    document.body.style.backgroundImage = `url(${dataUrl})`;
+  }
+}
+
+$('#wallpaperBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  $('#wallpaperInput').click();
+});
+
+$('#wallpaperInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const dataUrl = ev.target.result;
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxW = 1200, maxH = 2400;
+      let w = img.width, h = img.height;
+      if (w / h > maxW / maxH) { if (w > maxW) { h = h * maxW / w; w = maxW; } }
+      else { if (h > maxH) { w = w * maxH / h; h = maxH; } }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const compressed = canvas.toDataURL('image/jpeg', 0.8);
+      localStorage.setItem(WALLPAPER_KEY, compressed);
+      loadWallpaper();
+      showToast('壁纸已更新 🖼️');
+    };
+    img.src = dataUrl;
+  };
+  reader.readAsDataURL(file);
+});
+
+/* 详情面板 */
+function showDetailPanel(type) {
+  const txs = loadTransactions();
+  const allCats = [...DEFAULT_CATEGORIES.income, ...DEFAULT_CATEGORIES.expense, ...DEFAULT_CATEGORIES.lend, ...DEFAULT_CATEGORIES.borrow];
+  
+  let filtered, title;
+  if (type === 'income') {
+    filtered = txs.filter(t => t.type === 'income');
+    title = '💰 收入明细';
+  } else if (type === 'expense') {
+    filtered = txs.filter(t => t.type === 'expense');
+    title = '💸 支出明细';
+  } else if (type === 'lend') {
+    filtered = txs.filter(t => t.type === 'lend');
+    title = '🤝 借出明细';
+  } else if (type === 'borrow') {
+    filtered = txs.filter(t => t.type === 'borrow');
+    title = '💳 借贷明细';
+  }
+  
+  $('#detailTitle').textContent = title;
+  
+  if (filtered.length === 0) {
+    $('#detailList').innerHTML = '<div class="empty-state" style="padding:32px 0"><p>暂无记录</p></div>';
+  } else {
+    // 按子分类汇总
+    const catMap = {};
+    filtered.forEach(tx => {
+      const catId = tx.category;
+      if (!catMap[catId]) catMap[catId] = { total: 0, txs: [], name: allCats.find(c => c.id === catId)?.name || catId, color: allCats.find(c => c.id === catId)?.color || '#8BA58B' };
+      catMap[catId].total += tx.amount;
+      catMap[catId].txs.push(tx);
+    });
+    
+    let html = '';
+    Object.values(catMap).forEach(cat => {
+      const sign = (type === 'income' || (type === 'lend' && cat.txs[0]?.category === 'lend_back')) ? '+' : '-';
+      html += `<div class="detail-subtotal">
+        <div class="sub-name">${getCatIcon(cat.txs[0].category)} ${cat.name}</div>
+        <div class="sub-amount" style="color:${cat.color}">${sign}¥${cat.total.toFixed(2)}</div>
+      </div>`;
+      cat.txs.sort((a, b) => b.date.localeCompare(a.date)).forEach(tx => {
+        html += `<div class="transaction-item" style="padding:10px 14px;margin-bottom:4px;">
+          <div class="tx-info">
+            <div class="tx-category" style="font-size:0.8rem">${tx.date.slice(5)}${tx.person ? ' · ' + tx.person : ''}</div>
+            <div class="tx-meta">${tx.note || ''}</div>
+          </div>
+          <div class="tx-amount" style="font-size:0.9rem;color:${cat.color}">¥${tx.amount.toFixed(2)}</div>
+        </div>`;
+      });
+    });
+    $('#detailList').innerHTML = html;
+  }
+  
+  // 隐藏仪表盘内容，显示详情面板
+  $$('#dashboardView > *').forEach(el => {
+    if (el.id !== 'detailPanel') el.style.display = 'none';
+  });
+  $('#detailPanel').style.display = 'block';
+}
+
+function hideDetailPanel() {
+  $('#detailPanel').style.display = 'none';
+  $$('#dashboardView > *').forEach(el => {
+    el.style.display = '';
+  });
+  // 恢复 chart-empty 特殊处理
+  const dayData = calc7DayExpenses();
+  if (!dayData.some(d => d.amount > 0)) {
+    $('#chartWrap').style.display = 'none';
+    $('#chartEmpty').style.display = 'flex';
+  }
+}
+
+/* 回收站 UI */
+function showTrashPanel() {
+  const trash = loadTrash();
+  const allCats = [...DEFAULT_CATEGORIES.income, ...DEFAULT_CATEGORIES.expense, ...DEFAULT_CATEGORIES.lend, ...DEFAULT_CATEGORIES.borrow];
+  
+  if (trash.length === 0) {
+    $('#trashList').innerHTML = '<div class="empty-state" style="padding:32px 0"><p>回收站为空</p></div>';
+  } else {
+    $('#trashList').innerHTML = trash.map(tx => {
+      const catName = allCats.find(c => c.id === tx.category)?.name || tx.category;
+      const typeLabel = { income: '💰', expense: '💸', lend: '🤝', borrow: '💳' }[tx.type] || '';
+      const sign = (tx.type === 'income') ? '+' : '-';
+      return `<div class="trash-item">
+        <div class="trash-info">
+          <div class="trash-title">${typeLabel} ${catName}${tx.person ? ' · ' + tx.person : ''} ${sign}¥${tx.amount.toFixed(2)}</div>
+          <div class="trash-meta">${tx.date} ${tx.note || ''}</div>
+        </div>
+        <div class="trash-actions">
+          <button class="trash-restore" data-id="${tx.id}">恢复</button>
+          <button class="trash-delete" data-id="${tx.id}">删除</button>
+        </div>
+      </div>`;
+    }).join('');
+    
+    $('#trashList').querySelectorAll('.trash-restore').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (restoreTransaction(btn.dataset.id)) {
+          showToast('已恢复 ✅');
+          showTrashPanel();
+          renderTransactionList();
+          renderDashboard();
+        }
+      });
+    });
+    $('#trashList').querySelectorAll('.trash-delete').forEach(btn => {
+      btn.addEventListener('click', () => {
+        permanentlyDelete(btn.dataset.id);
+        showToast('已彻底删除 🗑');
+        showTrashPanel();
+      });
+    });
+  }
+  
+  // 隐藏列表，显示回收站
+  $('#transactionList').style.display = 'none';
+  const sw = document.querySelector('.search-wrap');
+  if (sw) sw.style.display = 'none';
+  $('#trashPanel').style.display = 'block';
+}
+
+function hideTrashPanel() {
+  $('#trashPanel').style.display = 'none';
+  $('#transactionList').style.display = '';
+  const sw = document.querySelector('.search-wrap');
+  if (sw) sw.style.display = '';
+}
+
+function init() {
+  updateHeaderDate();
+  loadTitle();
+  loadAvatar();
+  loadWallpaper();
+  renderDashboard();
+  renderAddView();
+  renderTransactionList();
+  
+  // 仪表盘卡片点击查看详情
+  $$('.summary-item.clickable').forEach(item => {
+    item.addEventListener('click', () => {
+      showDetailPanel(item.dataset.detail);
+    });
+  });
+  $('#detailBack').addEventListener('click', hideDetailPanel);
+  
+  // 搜索功能
+  $('#searchInput').addEventListener('input', () => {
+    const val = $('#searchInput').value.trim();
+    $('#searchClear').style.display = val ? 'flex' : 'none';
+    renderTransactionList();
+  });
+  $('#searchClear').addEventListener('click', () => {
+    $('#searchInput').value = '';
+    $('#searchClear').style.display = 'none';
+    renderTransactionList();
+    $('#searchInput').focus();
+  });
+  
+  // 回收站
+  $('#trashBtn').addEventListener('click', showTrashPanel);
+  $('#trashBack').addEventListener('click', hideTrashPanel);
+  
+  window.addEventListener('resize', () => {
+    if ($('#dashboardView').classList.contains('active')) {
+      renderDashboard();
+    }
+  });
+}
+
+init();
+
+// PWA Service Worker 注册
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/ghibli-sw.js').catch(() => {});
+}
+
+/* PWA 安装引导 */
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+});
+
+// 3秒后如果还没弹出原生安装提示，就显示手动引导
+setTimeout(() => {
+  if (!deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches) {
+    showInstallGuide();
+  }
+}, 3000);
+
+function showInstallGuide() {
+  if (document.getElementById('installGuide')) return;
+  const isIOS = /iphone|ipad|ipod/.test(navigator.userAgent.toLowerCase());
+  const guide = document.createElement('div');
+  guide.id = 'installGuide';
+  guide.innerHTML = isIOS ? `
+    <div class="install-overlay">
+      <div class="install-card">
+        <div class="install-icon">🌳</div>
+        <h3>安装到主屏幕</h3>
+        <p>像原生 App 一样使用</p>
+        <ol style="text-align:left;font-size:0.85rem;color:var(--earth);line-height:2;padding-left:1.2rem;">
+          <li>点底部中间 <b>分享</b> 按钮 ⎋</li>
+          <li>往下滑找到「<b>添加到主屏幕</b>」</li>
+          <li>点右上角「<b>添加</b>」完成</li>
+        </ol>
+        <button class="install-close" id="guideClose">知道了</button>
+      </div>
+    </div>
+  ` : `
+    <div class="install-overlay">
+      <div class="install-card">
+        <div class="install-icon">🌳</div>
+        <h3>安装到主屏幕</h3>
+        <p>像原生 App 一样使用，数据存手机本地</p>
+        ${deferredPrompt ? '<button class="install-btn" id="installBtn">📲 一键安装</button>' : `
+          <ol style="text-align:left;font-size:0.85rem;color:var(--earth);line-height:2;padding-left:1.2rem;">
+            <li>点浏览器右上角 <b>⋮</b></li>
+            <li>选择「<b>添加到主屏幕</b>」或「<b>安装应用</b>」</li>
+            <li>确认后桌面就会出现 App 图标</li>
+          </ol>
+        `}
+        <button class="install-close" id="guideClose">暂不需要</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(guide);
+
+  const installBtn = document.getElementById('installBtn');
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+      }
+      guide.remove();
+    });
+  }
+
+  document.getElementById('guideClose').addEventListener('click', () => guide.remove());
+}
+
+// 如果已经是独立窗口模式就不弹
+if (window.matchMedia('(display-mode: standalone)').matches) {
+  // 已是 App，跳过引导
+}
+</script>
+</body>
+</html>

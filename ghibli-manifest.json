@@ -1,0 +1,25 @@
+{
+  "name": "乔木专属记账",
+  "short_name": "乔木记账",
+  "description": "吉卜力风格的温馨记账工具",
+  "start_url": "/ghibli-finance.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#FDF8F0",
+  "background_color": "#FDF8F0",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='36' fill='%23FDF8F0'/><circle cx='96' cy='72' r='32' fill='%236B8F71' opacity='0.7'/><ellipse cx='96' cy='140' rx='60' ry='30' fill='%234A6741' opacity='0.5'/><rect cx='96' cy='96' width='48' height='48' rx='4' fill='%238B7355' opacity='0.6'/><text x='96' y='114' text-anchor='middle' font-size='22' fill='%235C4A3A' font-family='serif'>🌳</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='72' fill='%23FDF8F0'/><circle cx='256' cy='180' r='80' fill='%236B8F71' opacity='0.7'/><ellipse cx='256' cy='360' rx='160' ry='80' fill='%234A6741' opacity='0.5'/><rect cx='256' cy='240' width='120' height='120' rx='8' fill='%238B7355' opacity='0.6'/><text x='256' y='290' text-anchor='middle' font-size='60' fill='%235C4A3A' font-family='serif'>🌳</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
